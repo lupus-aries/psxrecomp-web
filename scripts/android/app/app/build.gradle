@@ -1,0 +1,41 @@
+plugins {
+    id "com.android.application"
+}
+
+// Valores por jogo chegam como -P pelo scripts/port-android.sh:
+// psxAppId, psxTitle, psxSdlJava (SDL3 android-project java/), psxJniLibs (libmain.so + libc++_shared.so),
+// psxAssets (pasta com game/: game.toml, bios/, mods/, exe e disc/)
+def p = { String k -> providers.gradleProperty(k).get() }
+
+android {
+    namespace "dev.recompendium.psx"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId p("psxAppId")
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+        resValue "string", "app_name", p("psxTitle")
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs = ["src/main/java", p("psxSdlJava")]
+            jniLibs.srcDirs = [p("psxJniLibs")]
+            assets.srcDirs = [p("psxAssets")]
+        }
+    }
+
+    // o disco (.bin) já é dado comprimido demais pra valer o custo; ler sem descompactar é mais rápido
+    androidResources { noCompress += ["bin", "cue"] }
+    packaging { jniLibs { useLegacyPackaging = true } }
+}
