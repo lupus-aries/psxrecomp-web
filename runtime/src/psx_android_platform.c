@@ -67,3 +67,40 @@ __attribute__((constructor)) static void psx_android_chdir_files(void) {
     freopen("psx-runtime.log", "w", stderr);
     setvbuf(stderr, NULL, _IONBF, 0);
 }
+
+/*
+ * Touch gamepad: the Java overlay (GameActivity.TouchPad) reports the whole pad
+ * state on every change; it reaches the runtime as an SDL virtual gamepad, so the
+ * game sees an ordinary DualShock (analog sticks included) and a real controller
+ * keeps working next to it.
+ */
+#include <jni.h>
+#include <SDL3/SDL.h>
+
+static SDL_Joystick *s_touch_pad;
+
+JNIEXPORT void JNICALL Java_dev_recompendium_psx_GameActivity_nativeSetPad(
+        JNIEnv *env, jclass cls, jint buttons, jint lx, jint ly, jint rx, jint ry, jint lt, jint rt) {
+    (void)env; (void)cls;
+    if (!SDL_WasInit(SDL_INIT_JOYSTICK)) return; /* runtime not up yet */
+    if (!s_touch_pad) {
+        SDL_VirtualJoystickDesc desc;
+        SDL_INIT_INTERFACE(&desc);
+        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        desc.button_mask = (1u << SDL_GAMEPAD_BUTTON_COUNT) - 1u;
+        desc.axis_mask = (1u << SDL_GAMEPAD_AXIS_COUNT) - 1u;
+        desc.name = "Touch DualShock";
+        SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
+        if (!id || !(s_touch_pad = SDL_OpenJoystick(id))) return;
+    }
+    for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b)
+        SDL_SetJoystickVirtualButton(s_touch_pad, b, (buttons >> b) & 1);
+    SDL_SetJoystickVirtualAxis(s_touch_pad, SDL_GAMEPAD_AXIS_LEFTX, (Sint16)lx);
+    SDL_SetJoystickVirtualAxis(s_touch_pad, SDL_GAMEPAD_AXIS_LEFTY, (Sint16)ly);
+    SDL_SetJoystickVirtualAxis(s_touch_pad, SDL_GAMEPAD_AXIS_RIGHTX, (Sint16)rx);
+    SDL_SetJoystickVirtualAxis(s_touch_pad, SDL_GAMEPAD_AXIS_RIGHTY, (Sint16)ry);
+    SDL_SetJoystickVirtualAxis(s_touch_pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, (Sint16)lt);
+    SDL_SetJoystickVirtualAxis(s_touch_pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, (Sint16)rt);
+}

@@ -26,6 +26,26 @@ public class GameActivity extends SDLActivity {
             Log.e(TAG, "falha ao copiar os arquivos do jogo", e);
         }
         super.onCreate(savedInstanceState);
+        if (mLayout != null) {
+            pad = new TouchPad(this);
+            mLayout.addView(pad, new android.widget.RelativeLayout.LayoutParams(-1, -1));
+        }
+    }
+
+    private TouchPad pad;
+
+    static native void nativeSetPad(int buttons, int lx, int ly, int rx, int ry, int lt, int rt);
+
+    @Override
+    public boolean dispatchGenericMotionEvent(android.view.MotionEvent e) {
+        if (pad != null && TouchPad.isController(e.getDevice())) pad.hideForController();
+        return super.dispatchGenericMotionEvent(e);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (pad != null && TouchPad.isController(e.getDevice())) pad.hideForController();
+        return super.dispatchKeyEvent(e);
     }
 
     @Override
