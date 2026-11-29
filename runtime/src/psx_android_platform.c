@@ -61,8 +61,8 @@ __attribute__((constructor)) static void psx_android_chdir_files(void) {
     char dir[320];
     snprintf(dir, sizeof dir, "/data/data/%s/files", pkg);
     if (chdir(dir) != 0) fprintf(stderr, "psxrecomp(android): chdir %s failed\n", dir);
-    /* the runtime asks for a resizable 4:3 window, which SDL turns into "any orientation" */
-    setenv("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight", 1);
+    /* turns with the device (portrait or landscape; the manifest honours the rotation lock) */
+    setenv("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight Portrait", 1);
     /* stderr/stdout go nowhere on Android: keep them in a log file next to the game */
     freopen("psx-runtime.log", "w", stderr);
     setvbuf(stderr, NULL, _IONBF, 0);

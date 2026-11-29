@@ -38,11 +38,13 @@ final class TouchPad extends View {
         setFocusable(false);
     }
 
-    private float u() { return getHeight() / 10f; }
+    private float u() { return Math.min(getWidth(), getHeight()) / 10f; } // mesmo tamanho em retrato e paisagem
     private float lsx() { return 2.3f * u(); }
     private float rsx() { return getWidth() - 2.3f * u(); }
-    private float sy() { return getHeight() - 2.4f * u(); }
-    private float dpy() { return getHeight() - 6.3f * u(); }
+    private boolean portrait() { return getHeight() > getWidth(); }
+    // retrato: o jogo fica no meio da tela, então a fileira D-pad/△○×□ desce para não cobri-lo
+    private float sy() { return getHeight() - (portrait() ? 2.0f : 2.4f) * u(); }
+    private float dpy() { return getHeight() - (portrait() ? 5.3f : 6.3f) * u(); }
 
     /** controle sob o ponto: botão do SDL, ou C_* */
     private int hit(float x, float y) {
@@ -53,7 +55,8 @@ final class TouchPad extends View {
             if (x > w - 2.3f * u) return C_R2;
             if (x > w - 4.6f * u) return RSHOULDER;
         }
-        if (y > h - 1.3f * u && Math.abs(x - w / 2) < 3f * u) return x < w / 2 ? BACK : START;
+        if (selectRect().contains(x, y)) return BACK;
+        if (startRect().contains(x, y)) return START;
         if (dist(x, y, lsx(), sy()) < 2.2f * u) return C_LSTICK;
         if (dist(x, y, rsx(), sy()) < 2.2f * u) return C_RSTICK;
         if (dist(x, y, lsx(), dpy()) < 2.2f * u) return C_DPAD;
@@ -63,6 +66,19 @@ final class TouchPad extends View {
         int best = -1; float bd = 0.95f * u;
         for (int i = 0; i < 4; i++) { float d = dist(x, y, at[i][0], at[i][1]); if (d < bd) { bd = d; best = face[i]; } }
         return best;
+    }
+
+    // paisagem: embaixo, no meio; retrato: entre o D-pad e △○×□, um sobre o outro (embaixo ficam os analógicos)
+    private RectF selectRect() {
+        float u = u(), w = getWidth(), h = getHeight();
+        if (h > w) return new RectF(w / 2 - 1.05f * u, dpy() - 1.0f * u, w / 2 + 1.05f * u, dpy() - 0.2f * u);
+        return new RectF(w / 2 - 2.6f * u, h - 1.1f * u, w / 2 - 0.4f * u, h - 0.4f * u);
+    }
+
+    private RectF startRect() {
+        float u = u(), w = getWidth(), h = getHeight();
+        if (h > w) return new RectF(w / 2 - 1.05f * u, dpy() + 0.2f * u, w / 2 + 1.05f * u, dpy() + 1.0f * u);
+        return new RectF(w / 2 + 0.4f * u, h - 1.1f * u, w / 2 + 2.6f * u, h - 0.4f * u);
     }
 
     private static float dist(float ax, float ay, float bx, float by) { return (float) Math.hypot(ax - bx, ay - by); }
@@ -173,7 +189,7 @@ final class TouchPad extends View {
         pill(c, new RectF(2.5f * u, 0.3f * u, 4.4f * u, 1.1f * u), (buttons & (1 << LSHOULDER)) != 0, "L1");
         pill(c, new RectF(w - 4.4f * u, 0.3f * u, w - 2.5f * u, 1.1f * u), (buttons & (1 << RSHOULDER)) != 0, "R1");
         pill(c, new RectF(w - 2.1f * u, 0.3f * u, w - 0.2f * u, 1.1f * u), rt != 0, "R2");
-        pill(c, new RectF(w / 2 - 2.6f * u, h - 1.1f * u, w / 2 - 0.4f * u, h - 0.4f * u), (buttons & (1 << BACK)) != 0, "SELECT");
-        pill(c, new RectF(w / 2 + 0.4f * u, h - 1.1f * u, w / 2 + 2.6f * u, h - 0.4f * u), (buttons & (1 << START)) != 0, "START");
+        pill(c, selectRect(), (buttons & (1 << BACK)) != 0, "SELECT");
+        pill(c, startRect(), (buttons & (1 << START)) != 0, "START");
     }
 }

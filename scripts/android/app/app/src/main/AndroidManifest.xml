@@ -9,7 +9,7 @@
         android:icon="@android:drawable/sym_def_app_icon">
         <activity android:name=".GameActivity" android:exported="true"
             android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
-            android:launchMode="singleInstance" android:screenOrientation="sensorLandscape"
+            android:launchMode="singleInstance" android:screenOrientation="fullUser"
             android:preferMinimalPostProcessing="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
