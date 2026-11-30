@@ -122,6 +122,9 @@ ln -s "$FW" "$GAME/psxrecomp-v4"
 ln -s psxrecomp-v4 "$GAME/psxrecomp"
 mkdir -p "$GAME/mods/development"
 
+# scripts/port-android.sh (alvo Android) reusa o projeto, o framework e o disco deste build
+printf 'GAME=%q\nFW=%q\nDISC=%q\nGENERIC=%q\n' "$GAME" "$FW" "$DISC" "$GENERIC" > "$WORK/$NAME.android-env"
+
 step 4 "recompile (MIPS -> C)"
 # Emitters build once per framework tree; drop a cache configured elsewhere.
 EMIT_CACHE="$FW/recompiler/build/CMakeCache.txt"
